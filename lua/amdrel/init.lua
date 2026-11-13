@@ -50,10 +50,27 @@ autocmd("TextYankPost", {
 	end,
 })
 
+local function is_noformat(bufnr)
+	return vim.fs.root(bufnr, ".noformat") ~= nil
+end
+
 autocmd({ "BufWritePre" }, {
 	group = AmdrelGroup,
 	pattern = "*",
-	command = [[%s/\s\+$//e]],
+	callback = function(e)
+		if not is_noformat(e.buf) then
+			vim.cmd([[%s/\s\+$//e]])
+		end
+	end,
+})
+
+autocmd({ "BufReadPost", "BufNewFile" }, {
+	group = AmdrelGroup,
+	callback = function(e)
+		if is_noformat(e.buf) then
+			vim.bo[e.buf].fixendofline = false
+		end
+	end,
 })
 
 autocmd({ "BufNewFile", "BufRead" }, {
