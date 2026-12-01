@@ -54,7 +54,7 @@ return {
 			-- The TypeScript LSP isn't loading unless I add the 'on_attach'
 			-- for some reason.
 			on_attach = function(client)
-				require("lsp_signature").on_attach()
+				-- require("lsp_signature").on_attach()
 			end,
 		})
 
@@ -116,7 +116,12 @@ return {
 				["<C-n>"] = cmp.mapping.select_next_item(cmp_select),
 				-- ["<Tab>"] = cmp.mapping.confirm({ select = true }),
 				["<CR>"] = cmp.mapping.confirm({ select = false }),
-				["<C-Space>"] = cmp.mapping.complete(),
+				["<C-Space>"] = cmp.mapping(
+					cmp.mapping.complete({
+						reason = cmp.ContextReason.Auto,
+					}),
+					{ "i", "c" }
+				),
 			}),
 			sources = cmp.config.sources({
 				{ name = "nvim_lsp" },
