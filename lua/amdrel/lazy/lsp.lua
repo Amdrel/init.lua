@@ -45,6 +45,70 @@ return {
 			end,
 		})
 
+		vim.lsp.config("eslint", {
+			before_init = function(_, config)
+				local root = config.root_dir
+				if not root then
+					return
+				end
+
+				local function exists(name)
+					return vim.fn.filereadable(vim.fs.joinpath(root, name)) == 1
+				end
+
+				-- Handle projects with modern flat configs.
+				-- https://eslint.org/docs/latest/use/configure/configuration-files#configuration-file
+				for _, name in ipairs({
+					"eslint.config.js",
+					"eslint.config.mjs",
+					"eslint.config.cjs",
+					"eslint.config.ts",
+					"eslint.config.mts",
+					"eslint.config.cts",
+				}) do
+					if exists(name) then
+						config.settings.useFlatConfig = true
+						return
+					end
+				end
+
+				-- Handle projects with legacy configs.
+				-- https://eslint.org/docs/v8.x/use/configure/configuration-files#configuration-file-formats
+				for _, name in ipairs({
+					".eslintrc",
+					".eslintrc.js",
+					".eslintrc.cjs",
+					".eslintrc.json",
+					".eslintrc.yaml",
+					".eslintrc.yml",
+				}) do
+					if exists(name) then
+						config.settings.useFlatConfig = false
+						return
+					end
+				end
+
+				-- Handle configs stored in package.json as well.
+				if exists("package.json") then
+					local ok, pkg = pcall(function()
+						local path = vim.fs.joinpath(root, "package.json")
+						local lines = vim.fn.readfile(path)
+						local contents = table.concat(lines, "\n")
+
+						return vim.json.decode(contents)
+					end)
+
+					if not ok or type(pkg) ~= "table" then
+						return
+					end
+
+					if type(pkg.eslintConfig) == "table" then
+						config.settings.useFlatConfig = false
+					end
+				end
+			end,
+		})
+
 		vim.lsp.config("cssls", {
 			-- Workaround Tailwind rules not being found.
 			settings = { css = { lint = { unknownAtRules = "ignore" } } },
